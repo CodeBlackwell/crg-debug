@@ -207,23 +207,63 @@ onto the recall/precision tables.
 
 Since 12 November 2026 the `/crg-debug` Workflow has been measured against stock Claude Code on
 real Python libraries with planted bugs. This card is where that measurement stands on
-22 November 2026, limits included. It is a progress report on the repos the Workflow was tuned
-on, not a benchmark result.
+30 November 2026, limits included; the latest run is from 24 November. It is a progress report on
+the four libraries the Workflow was tuned on, not a benchmark result.
+
+**At a glance**
+
+- **On the released 0.35.1, one unattended run per library resolved 13 of 37 planted bugs.
+  Stock Claude Code resolved 2.** On the rule's test, applied to this one round, p = 0.003.
+  Neither arm broke a passing test.
+- **The round before it failed one of the rule's conditions.** An unreleased build resolved 15
+  against stock's 1 and broke 2 passing tests, where stock broke none. 0.35.1 was released after
+  it.
+- **It costs more.** $8.78 per resolved bug against stock's $2.71, 3.2 times, inside the ceiling
+  of 5 times set in advance. In total, 21 times stock's dollars.
+- **One run is not steady.** On click, three runs of an earlier build resolved 7, 3 and 6 of 13.
+- **It is not yet a claim.** The rule needs three runs per arm on these libraries, then three per
+  arm on 98 held-out bugs in 8 other libraries that no agent under test has run on.
 
 **What is measured**
 
 | | |
 |---|---|
 | Task | A library with 4 to 13 planted bugs, each an upstream fix taken back out. The agent is told to find and fix bugs and is left alone: nobody answers a question or approves a step. |
-| Grading | Each bug has hidden tests the agent never sees. A bug is **resolved** when its tests pass and no test that passed before now fails. There is no LLM judge. |
-| Arms | Stock Claude Code in one session, against one `/crg-debug` Workflow run in deterministic mode with `fix: true`. |
-| Models | Stock on Claude Sonnet 5.5. The Workflow's reviewers and fixers on Sonnet 5.5, its finders on Claude Haiku 5.5. In the click batch the agents that copy its list of findings to disk also ran on Haiku. |
-| pass@k, pass^k | Of k runs of one setup: **pass@k** counts the bugs resolved in at least one run, **pass^k** the bugs resolved in every run. The gap between them is how much one run can be trusted. |
+| Grading | Each bug has hidden tests the agent never sees. A bug is **resolved** when its hidden tests pass. A test that passed before the run and fails after it is counted against the whole run, beside the bugs. There is no LLM judge. |
+| Arms | Stock Claude Code in one session, against `/crg-debug` in deterministic mode: a detection run that saves its findings, then a fix run from them, with nobody in between. |
+| Models | Stock on Claude Sonnet 5.5. In the Workflow, the finders on Claude Haiku 5.5 and every other agent on Sonnet 5.5. In the three click runs the agents that copy its findings to disk also ran on Haiku. |
+| Decision rule | Written before these runs. Per planted bug, the Workflow's result minus stock's, averaged over three runs per arm and tested with a two-sided sign-flip permutation test stratified by library, p < 0.05. A win also needs no more broken tests than stock, and dollars per resolved bug no more than 5 times stock's. |
 
-**click: three unattended runs of each, one batch**
+**0.35.1 against stock: one round on four libraries**
 
-13 planted bugs. The Workflow is `main` at `02faa49`, thirteen commits after 0.34.1 and not yet
-released. Runs alternated, one at a time, on 22 November 2026 (Claude Code 2.1.330).
+One unattended run of each arm per library, in one batch, on 24 November 2026
+(Claude Code 2.1.331). Usage is at list price.
+
+| Library | Planted bugs | Stock Claude Code | `/crg-debug` 0.35.1 | Usage, stock | Usage, Workflow |
+|---|---:|---:|---:|---:|---:|
+| click | 13 | 0 | **7** | $0.82 | $27.10 |
+| isort | 11 | 1 | **2** | $2.93 | $27.37 |
+| pendulum | 9 | 1 | **4** | $0.98 | $45.66 |
+| arrow | 4 | 0 | no valid run, counted 0 | $0.69 | $14.00 |
+| **All four** | **37** | **2** | **13** | **$5.42** | **$114.13** |
+
+- **The test:** p = 0.003 on both readings, valid runs only and with an invalid run counted as
+  resolving nothing. This is one run per arm of the three the rule asks for.
+- **Broken passing tests:** 0 in each arm.
+- **Cost:** $8.78 per resolved bug against $2.71, under the ceiling of $13.55. Agent-minutes
+  172.9 against 21.2, 8.2 times.
+- **arrow:** both Workflow runs finished their search and then lost their findings before fixing
+  began, because the agent writing them to disk was refused on one batch of rows. The repair is on
+  `main`, not yet released; one run of it resolved 1 of 4.
+- **The round before,** on 22 and 23 November with an unreleased build, ended early at an account
+  rate limit. Its one full round resolved 15 of 37 against stock's 1 (p = 0.012 or lower on either
+  reading) and broke 2 passing tests against stock's 0, so it failed the second of the rule's
+  three conditions. 0.35.1 carries repairs made after one of the two.
+
+**How steady one run is: click, three runs of each**
+
+13 planted bugs, on an earlier build: `main` at `02faa49`, before 0.35.0. Runs alternated, one at
+a time, on 22 November 2026 (Claude Code 2.1.330).
 
 | | Stock Claude Code | `/crg-debug` Workflow |
 |---|---:|---:|
@@ -238,40 +278,100 @@ released. Runs alternated, one at a time, on 22 November 2026 (Claude Code 2.1.3
   <img src="docs/eval-card-light.svg" width="720" alt="On click, planted bugs resolved as more runs are counted. The Workflow: 8 of 13 in at least one of three runs, 2 in all three. Stock Claude Code: 0 in any run.">
 </picture>
 
-The upper edge of the band is pass@k and the lower edge pass^k, for each k up to three. The
-band is wide: the Workflow resolves 8 of the 13 at least once and only 2 every time. The run
-that resolved 3 found more of the planted bugs than the other two and then put its first wave
-of 47 fixes back whole after an existing test failed, which is the Workflow working as built
-and its largest known source of an unsteady run. An earlier stock run on 12 November resolved
-1 of 13.
+Of k runs of one setup, **pass@k** counts the bugs resolved in at least one run and **pass^k**
+the bugs resolved in every run: the upper and lower edges of each band. The gap between them is
+how far one run can be trusted, and it is wide: 8 of the 13 at least once, 2 every time. The run
+that resolved 3 found more of the planted bugs than the other two, then put its first wave of 47
+fixes back whole after one existing test failed. Since 0.35.0 such a wave is taken back by
+halves, not whole. In all seven stock runs on click since 12 November, stock has resolved one
+bug, twice.
 
-**The other repos: one run of each, on earlier versions**
+**Every planted bug, over every run**
 
-| Repo | Planted bugs | Stock Claude Code | `/crg-debug` Workflow | Workflow version | Usage, Workflow against stock |
-|------|-------------:|------------------:|----------------------:|------------------|-------------------------------|
-| isort | 11 | 0 | **2** | `main`, six commits after 0.34.1 (0.34.0 resolved 0) | $25.83 against $1.67 |
-| arrow | 4 | 0, 0 and 1 over three runs | 0 | `main`, two commits after 0.34.1 | $11.85 against about $0.50 |
-| pendulum | 9 | 1 | no run on a current version | | |
+Over every valid run since 12 November, on every version of the Workflow, stock Claude Code
+resolved 4 different bugs (7 resolutions in 18 runs) and whole Workflow runs resolved 23
+(76 in 32 runs). 13 have never been resolved in a whole run of either; 2 of those were resolved by
+fix-only runs that started from saved findings, which are not counted here. Two of the 32
+Workflow runs broke a passing test, one each; none of the 18 stock runs did. 13 of the 32 ran on
+Sonnet throughout. The Workflow has had more runs and changed between them, so this shows reach,
+not a controlled comparison.
 
-Each Workflow figure is a detection run followed by a fix run from the findings it saved, with
-no person in between. The arrow run lost its saved findings and then its fixes to two
-bookkeeping faults, so its 0 says nothing about the fixes themselves.
+<details>
+<summary>All 37 planted bugs: how often each arm resolved it</summary>
+
+Each cell is the runs that resolved the bug, of that arm's valid runs on that library. On 0.35.1
+the Workflow had no valid run on arrow.
+
+| Library | What is wrong | Stock, all runs | Workflow, all whole runs | Resolved on 0.35.1 by |
+|---|---|---:|---:|---|
+| click | A relative symlink is resolved against the wrong folder, and the writable check looks at the unresolved path. | 2 of 7 | 10 of 12 | Workflow |
+| click | Passing cls=None by name uses None as the class instead of the default. | 0 of 7 | 8 of 12 | Workflow |
+| click | An option that is both multiple and takes an optional value lets an internal marker through as the value. | 0 of 7 | 4 of 12 | Workflow |
+| click | A loop over the arguments lacks a break, so a later argument overrides the option that was found. | 0 of 7 | 5 of 12 | — |
+| click | A required flag that is absent gets the default False instead of an error. | 0 of 7 | 3 of 12 | Workflow |
+| click | An option of type bool is treated as an on/off flag even when it is not a flag. | 0 of 7 | 4 of 12 | Workflow |
+| click | An environment variable set to an empty string comes back as an empty value instead of unset. | 0 of 7 | 5 of 12 | Workflow |
+| click | A usage line with no arguments loses its 'Usage: prog' prefix. | 0 of 7 | 1 of 12 | — |
+| click | Help text for an on/off flag shows the default from the wrong variable. | 0 of 7 | 6 of 12 | Workflow |
+| click | With no standard streams attached, echo and the progress bar crash instead of doing nothing. | 0 of 7 | 1 of 12 | — |
+| click | A value starting with '/' is taken for an option, so a path cannot be completed. | 0 of 7 | 3 of 12 | — |
+| click | A flag with its own value gives one answer from the command line and another from an environment variable. | 0 of 7 | 0 of 12 | — |
+| click | A colon in a completion value is not escaped for zsh, which splits the value there. | 0 of 7 | 1 of 12 | — |
+| isort | Indented imports are un-indented by cutting characters off lines that do not start with the indent. | 0 of 3 | 0 of 5 | — |
+| isort | The 'ignore whitespace' comparison does not ignore tabs. | 0 of 3 | 3 of 5 | Workflow |
+| isort | A comment that merely contains the letters NOQA is treated as a NOQA marker. | 0 of 3 | 1 of 5 | Workflow |
+| isort | With float-to-top and added imports together, trailing newlines are cut from the wrong text. | 0 of 3 | 0 of 5 | — |
+| isort | Hanging indent with a trailing comma adds the comma twice, and the output does not compile. | 1 of 3 | 1 of 5 | stock |
+| isort | A comment is carried from one from-import line to the next and printed twice. | 0 of 3 | 0 of 5 | — |
+| isort | A --src value with a wildcard is resolved too early and crashes with a TypeError. | 0 of 3 | 0 of 5 | — |
+| isort | --config-root alone fails with a message about unsupported settings instead of saying what it needs. | 0 of 3 | 0 of 5 | — |
+| isort | The skip-file marker is honoured anywhere in a line, even inside a string. | 0 of 3 | 0 of 5 | — |
+| isort | With \_\_future\_\_ imported in both forms, the plain import is sorted above the from-import and the file no longer compiles. | 0 of 3 | 0 of 5 | — |
+| isort | A form feed at the end of a line is copied into the line separator. | 0 of 3 | 0 of 5 | — |
+| pendulum | A helper returns a float where a whole number is needed. | 3 of 3 | 4 of 5 | Workflow and stock |
+| pendulum | A time string is matched from its start only, so trailing rubbish is accepted. | 0 of 3 | 2 of 5 | — |
+| pendulum | Regular expressions are written in plain strings with invalid escapes such as \d. | 0 of 3 | 0 of 5 | — |
+| pendulum | A timezone with no transition crashes where one is assumed to exist. | 0 of 3 | 3 of 5 | Workflow |
+| pendulum | replace() drops the fold of the original time. | 0 of 3 | 3 of 5 | Workflow |
+| pendulum | A time before a zone's first transition reads a previous transition that does not exist. | 0 of 3 | 3 of 5 | Workflow |
+| pendulum | Period defines == and not !=, so both can be true at once. | 0 of 3 | 1 of 5 | — |
+| pendulum | Subtracting a negative timedelta across a DST change gives a different time than adding it. | 0 of 3 | 1 of 5 | — |
+| pendulum | Adding a duration of days across a DST change counts seconds instead of days. | 0 of 3 | 0 of 5 | — |
+| arrow | get() ignores the tzinfo keyword for an Arrow, a datetime, a date and an iso-calendar tuple. | 1 of 5 | 0 of 10 | — |
+| arrow | A delta that is not a whole number is printed with its decimals in locales that format for themselves. | 0 of 5 | 3 of 10 | — |
+| arrow | The Hungarian table has no entry for 'week'. | 0 of 5 | 0 of 10 | — |
+| arrow | The Afrikaans table has no entry for 'week'. | 0 of 5 | 0 of 10 | — |
+
+</details>
+
+**How the measurement is kept honest**
+
+- Hidden tests decide every result. No model grades.
+- The decision rule, the cost ceiling and the held-out split were written down before the runs
+  they judge. The held-out libraries are sealed: only control runs that check the grader, with the
+  reference fixes and with no change, have been made on them.
+- An invalid run is reported beside the valid ones, not dropped, and the test is read both with
+  and without it.
+- The outcomes of the 0.35.1 round were given chances in writing before it ran and scored after.
 
 **What this card does not show**
 
-- **These are the tuning repos.** The Workflow was changed in response to what it missed on
-  them. A held-out set of 8 repos and 98 bugs is sealed and has not been run.
-- **Only click has repeats.** The other three repos have one Workflow run each, on older
-  versions, and one stock run on two of them.
-- **Three runs is a small sample.** One more run like the worst or the best would move the
-  mean and pass^3 a good deal.
-- **It costs far more than stock.** On click the Workflow used 24 times stock's dollars.
-- **It does not find everything.** A click run confirmed 7 to 9 of the 13 planted bugs; 3 were
-  confirmed in none of the three runs.
-- **A confirmed bug can be fixed wrongly.** One click bug was confirmed and fixed twice and its
-  hidden test failed both times: the fix went further than the upstream one.
-- **The shipped default is Haiku for every agent.** These runs set a model per stage; the
-  default has not completed an end-to-end trial.
+- **These are the tuning libraries.** The Workflow was changed in response to what it missed on
+  them. A held-out set of 8 libraries and 98 bugs is sealed and has not been run.
+- **One round.** Each library had one run per arm on 0.35.1, and arrow's Workflow run was invalid
+  twice. The rule needs three before it gives a verdict on these libraries.
+- **One run is not steady.** On 0.35.1 pendulum resolved 4, where an earlier build resolved 7.
+- **It costs far more than stock.** 21 times stock's dollars and 8.2 times its agent-minutes, for
+  6.5 times its resolved bugs.
+- **It does not find everything.** 0.35.1 missed 24 of the 37, arrow's 4 among them, and 13 have
+  never been resolved in a whole run of either arm. 8 of those are in isort, where most planted
+  bugs sit in functions of 223 to 425 lines.
+- **A confirmed bug can be fixed wrongly or set aside.** One click bug was fixed in two runs in a
+  way that went further than the upstream fix, and failed its hidden test both times; a later
+  run resolved it. The Workflow never rewrites an existing test unattended: a fix that needs one
+  is saved for a person and counts as unresolved here.
+- **The shipped default is Haiku for every agent.** These runs set a model per stage. No
+  valid whole run here used the default.
 
 Two bundled agents cover a third shape — a **sequential single-context run** for orchestrators that
 can't nest subagents: `crg-debugger` and `crg-ui-converger`.
