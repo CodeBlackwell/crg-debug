@@ -140,7 +140,7 @@ to node types + properties + one tool:
    MCP tool: `get_component_for_design_node_tool`.
 
 No parallel UI-graph subsystem. Each lands as a normal fork release; the plugin's
-`.mcp.json` floor (currently `>=2.4.0`) bumps with the first release crg-ui depends on.
+`.mcp.json` pin (currently `==3.0.0`) bumps with the first release crg-ui depends on.
 
 ## 7. Risks & mitigations
 
