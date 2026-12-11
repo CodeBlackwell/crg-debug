@@ -6,6 +6,22 @@ All notable changes to the crg-debug plugin are documented here. The format foll
 
 ## [Unreleased]
 
+### Security
+- **The graph engine is pinned to one exact version** (`.mcp.json`). It was declared as
+  `code-review-graph-codeblackwell>=2.4.0`, so any later release ran on the next `uvx` cache
+  refresh with no commit here, with read access to every repository swept. It is now
+  `==3.0.0`, the version that range resolved to on 11 December 2026, and
+  `test/mcp-pin.test.mjs` fails on a range, an extra or `--http`.
+- **`SECURITY.md`**: what the plugin can reach, where data goes, what each guarantee is
+  enforced by, what it does not protect against, and how to report a vulnerability. It says
+  plainly that every run executes the swept repository's build and tests on the host, and that
+  `/crg-farm` pushes a fix branch to open its draft PR.
+- **`docs/RESTRICTED-PROFILE.md`**: the settings that narrow the plugin's reach for use on an
+  organization's code, and which of them are enforced in code and which rely on the person.
+- **CI** (`.github/workflows/ci.yml`): the test suite, an advisory audit of every package the
+  pinned engine resolves to, and a secret scan, on every push and pull request and weekly.
+  Actions are pinned by commit.
+
 ### Fixed
 - **A ledger piece a writer will not write no longer costs the ledger** (`crg-debug.js`). The
   ledger goes to disk in pieces, one writer each, and rows that did not arrive were sent again

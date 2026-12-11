@@ -110,7 +110,7 @@ deterministic harness holds a usable floor that prompt-only orchestration can't 
 - **Claude Code** — provides the skill / agent / MCP / Workflow runtime.
 - **[`code-review-graph-codeblackwell`](https://pypi.org/project/code-review-graph-codeblackwell/)** —
   the graph engine, declared in `.mcp.json` as
-  `uvx --from 'code-review-graph-codeblackwell>=2.4.0' code-review-graph serve`, so you need
+  `uvx --from 'code-review-graph-codeblackwell==3.0.0' code-review-graph serve`, so you need
   [`uv`](https://docs.astral.sh/uv/) on your `PATH`. It is a community fork of
   [tirth8205/code-review-graph](https://github.com/tirth8205/code-review-graph) (Tirth Kanani, MIT);
   the CLI and MCP tool names are unchanged.
@@ -595,11 +595,18 @@ Constant across the whole family:
 - **Untrusted by default.** Issue bodies, repo source, and design payloads are fenced as data —
   a prompt injection in a README being audited can't steer the run.
 
+What the plugin can reach, where data goes and what it does *not* protect against (it runs the
+swept repository's build and tests on your machine) are in [SECURITY.md](SECURITY.md). To run it
+on an organization's code with the smallest reach, see
+[docs/RESTRICTED-PROFILE.md](docs/RESTRICTED-PROFILE.md).
+
 ## 📁 Repo layout
 
 ```
 .claude-plugin/           plugin manifest + self-hosted marketplace catalog
-.mcp.json                 declares the code-review-graph MCP server (uvx)
+.mcp.json                 declares the code-review-graph MCP server (uvx), pinned to one exact version
+SECURITY.md               data flows, guarantees, threat model, how to report a vulnerability
+.github/workflows/ci.yml  tests, an advisory audit of the pinned engine's dependencies, a secret scan
 bin/crg-deterministic     the enabler: installs Workflows + tools into ~/.claude/workflows/
 skills/<name>/SKILL.md    each command's entry point — flags, gates, prose-vs-workflow routing
 skills/<name>/methodology.md   the single source of truth both modes execute

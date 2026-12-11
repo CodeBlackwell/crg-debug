@@ -43,7 +43,7 @@ Each item lists what intake does with it when present, and what it costs when ab
 ## 3. Environment preparation
 
 - **`uv` on PATH** — the plugin's `.mcp.json` launches
-  `uvx --from 'code-review-graph-codeblackwell>=2.4.0' code-review-graph serve`.
+  `uvx --from 'code-review-graph-codeblackwell==3.0.0' code-review-graph serve`.
 - **Figma MCP authenticated** (`whoami` succeeds) with access to the design file.
 - **Playwright browsers installed** (measurement driver), including device descriptors
   for the mobile cells.
